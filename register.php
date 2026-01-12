@@ -1,13 +1,8 @@
 <?php
-// --- المرحلة الثالثة: كود معالجة التسجيل ---
-
-// متغيرات لتخزين رسائل النجاح أو الخطأ
 $message = '';
 
-// التحقق مما إذا كان الطلب هو POST (أي تم إرسال النموذج)
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
-    // 1. الاتصال بقاعدة البيانات
     $db_host = 'localhost';
     $db_name = 'auth_system'; // اسم قاعدة البيانات التي أنشأناها
     $db_user = 'root';
@@ -18,38 +13,30 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         // ضبط PDO لإظهار الأخطاء لتسهيل التصحيح
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     } catch (PDOException $e) {
-        // في حالة فشل الاتصال، أوقف كل شيء واعرض رسالة خطأ
         die("فشل الاتصال بقاعدة البيانات: " . $e->getMessage());
     }
 
-    // 2. استقبال البيانات من النموذج وتأمينها
     $username = $_POST['username'];
     $email = $_POST['email'];
     $password = $_POST['password'];
 
-    // 3. التحقق من أن المدخلات ليست فارغة (حماية إضافية)
     if (empty($username) || empty($email) || empty($password)) {
         $message = '<p style="color: red;">الرجاء ملء جميع الحقول.</p>';
     } else {
-        // 4. التحقق من عدم وجود المستخدم أو البريد الإلكتروني مسبقاً
         $sql = "SELECT * FROM users WHERE username = ? OR email = ?";
         $stmt = $pdo->prepare($sql);
         $stmt->execute([$username, $email]);
         $existing_user = $stmt->fetch();
 
         if ($existing_user) {
-            // إذا وجدنا مستخدماً، نتحقق من سبب التكرار
             if ($existing_user['username'] === $username) {
                 $message = '<p style="color: red;">اسم المستخدم هذا مستخدم بالفعل. الرجاء اختيار اسم آخر.</p>';
             } else {
                 $message = '<p style="color: red;">هذا البريد الإلكتروني مسجل بالفعل.</p>';
             }
         } else {
-            // 5. تشفير كلمة المرور (أهم خطوة أمنية)
-            // لا تقم أبداً بتخزين كلمة المرور كنص عادي!
             $password_hash = password_hash($password, PASSWORD_BCRYPT);
 
-            // 6. إدخال البيانات في قاعدة البيانات
             try {
                 $sql = "INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)";
                 $stmt = $pdo->prepare($sql);
@@ -142,9 +129,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         <h1>إنشاء حساب جديد</h1>
         
         <?php 
-        // هذا الجزء سيعرض الرسالة للمستخدم
         if (!empty($message)) {
-            // نتحقق من نوع الرسالة لنعطيها التنسيق المناسب
             if (strpos($message, 'بنجاح') !== false) {
                 echo '<div class="message success">' . $message . '</div>';
             } else {
@@ -172,3 +157,4 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
 </body>
 </html>
+
